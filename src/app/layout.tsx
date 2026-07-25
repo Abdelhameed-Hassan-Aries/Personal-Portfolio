@@ -1,64 +1,44 @@
-import type { Metadata } from "next";
-import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Inter_Tight, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const interTight = Inter_Tight({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
-  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-inter-tight",
+  weight: ["200", "300", "400", "500", "600"],
   display: "swap",
 });
 
-const inter = Inter({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
+  variable: "--font-geist-mono",
   weight: ["400", "500"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
   title: "Abdelhameed Hassan — Senior Frontend Engineer",
   description:
-    "Senior Frontend Engineer with 5+ years of experience building scalable, high-performance web applications. Shopify expert, React specialist, and e-commerce architect.",
-  keywords: [
-    "frontend engineer",
-    "shopify",
-    "react",
-    "next.js",
-    "typescript",
-    "e-commerce",
-    "portfolio",
-    "abdelhameed hassan",
-  ],
-  authors: [{ name: "Abdelhameed Hassan" }],
+    "Senior Frontend Engineer. Six years of React, TypeScript and Shopify storefront engineering. Cairo, remote.",
+  icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
   openGraph: {
     title: "Abdelhameed Hassan — Senior Frontend Engineer",
     description:
-      "Senior Frontend Engineer specialising in Shopify, React, and high-performance web applications.",
+      "React, TypeScript and Shopify storefront engineering. Cairo, remote.",
     type: "website",
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#0e0e10",
+  colorScheme: "dark",
+};
+
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="en" className={`${interTight.variable} ${geistMono.variable}`}>
       <body className="antialiased">{children}</body>
     </html>
   );
