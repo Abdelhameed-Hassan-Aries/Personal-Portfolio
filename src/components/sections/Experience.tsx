@@ -1,153 +1,101 @@
-"use client";
-
-import { useRef } from "react";
-import { motion, useInView } from "framer-motion";
-import { MapPin, Calendar, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import Section from "@/components/ui/Section";
+import SectionHead from "@/components/ui/SectionHead";
+import TenureChart from "@/components/ui/TenureChart";
+import { MaskedLines, Reveal } from "@/components/motion/Reveal";
 import { experienceData } from "@/data/portfolio";
-import AnimatedSection from "@/components/ui/AnimatedSection";
-
-function TimelineItem({
-  item,
-  index,
-  isLast,
-}: {
-  item: (typeof experienceData)[0];
-  index: number;
-  isLast: boolean;
-}) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, margin: "-80px" });
-
-  return (
-    <div ref={ref} className="relative flex gap-4 sm:gap-6 md:gap-10">
-      {/* Timeline spine */}
-      <div className="relative flex flex-col items-center">
-        {/* Dot */}
-        <motion.div
-          initial={{ scale: 0, opacity: 0 }}
-          animate={isInView ? { scale: 1, opacity: 1 } : {}}
-          transition={{ duration: 0.4, delay: index * 0.2 }}
-          className="relative mt-1.5 w-4 h-4 rounded-full border-2 border-indigo-500 bg-space shrink-0 z-10"
-        >
-          <span className="absolute inset-[3px] rounded-full bg-indigo-500 animate-pulse" />
-        </motion.div>
-
-        {/* Connector line */}
-        {!isLast && (
-          <motion.div
-            initial={{ scaleY: 0 }}
-            animate={isInView ? { scaleY: 1 } : {}}
-            transition={{ duration: 0.8, delay: index * 0.2 + 0.3 }}
-            className="w-px flex-1 mt-2 origin-top"
-            style={{
-              background:
-                "linear-gradient(to bottom, rgba(99,102,241,0.5), rgba(99,102,241,0.1))",
-            }}
-          />
-        )}
-      </div>
-
-      {/* Content */}
-      <motion.div
-        initial={{ opacity: 0, x: 30 }}
-        animate={isInView ? { opacity: 1, x: 0 } : {}}
-        transition={{ duration: 0.6, delay: index * 0.2 + 0.1, ease: [0.21, 0.47, 0.32, 0.98] as [number, number, number, number] }}
-        className={`glass rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-white/7 hover:border-indigo-500/20 transition-colors duration-300 ${
-          isLast ? "mb-0" : "mb-5 sm:mb-8"
-        } flex-1 min-w-0`}
-      >
-        {/* Header row */}
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-start sm:justify-between gap-1 sm:gap-3 mb-3 sm:mb-4">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold [font-family:var(--font-space-grotesk)] text-white leading-snug">
-              {item.role}
-            </h3>
-            <a
-              href={item.companyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 text-sm font-medium transition-colors"
-            >
-              {item.company}
-              <ArrowUpRight size={13} />
-            </a>
-          </div>
-
-          <div className="flex flex-row sm:flex-col sm:items-end gap-2 sm:gap-1 flex-wrap">
-            <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs text-white/40 [font-family:var(--font-jetbrains)]">
-              <Calendar size={10} />
-              {item.period}
-            </span>
-            <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs text-white/30 [font-family:var(--font-jetbrains)]">
-              <MapPin size={10} />
-              {item.location}
-            </span>
-          </div>
-        </div>
-
-        <p className="text-xs sm:text-sm text-white/55 leading-relaxed mb-4 sm:mb-5">
-          {item.description}
-        </p>
-
-        {/* Highlight badge */}
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="px-3 py-1 rounded-full text-xs font-semibold [font-family:var(--font-jetbrains)] bg-indigo-500/10 border border-indigo-500/25 text-indigo-300">
-            ★ {item.highlight}
-          </span>
-        </div>
-
-        {/* Tech stack */}
-        <div className="flex flex-wrap gap-2 mt-4">
-          {item.tech.map((t) => (
-            <span
-              key={t}
-              className="text-xs px-2 py-0.5 rounded text-white/35 bg-white/4 border border-white/6 [font-family:var(--font-jetbrains)]"
-            >
-              {t}
-            </span>
-          ))}
-        </div>
-      </motion.div>
-    </div>
-  );
-}
 
 export default function Experience() {
   return (
-    <section
-      id="experience"
-      className="relative section-padding"
-      style={{
-        background:
-          "radial-gradient(ellipse 70% 60% at 15% 60%, rgba(99,102,241,0.04) 0%, transparent 70%), #030310",
-      }}
-    >
-      <div className="gradient-divider mb-20" />
+    <Section id="experience">
+      <SectionHead
+        id="experience"
+        index={experienceData.index}
+        kicker={experienceData.kicker}
+        title={experienceData.title}
+        meta="Five roles"
+      />
 
-      <div className="max-content">
-        <AnimatedSection className="text-center mb-10 sm:mb-20">
-          <p className="text-xs [font-family:var(--font-jetbrains)] tracking-[0.4em] text-indigo-400 uppercase mb-4">
-            {"// 04. JOURNEY"}
-          </p>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold [font-family:var(--font-space-grotesk)] text-white">
-            Experience
-          </h2>
-          <p className="mt-4 text-white/40 text-base max-w-xl mx-auto">
-            Companies I&apos;ve had the privilege of building with.
-          </p>
-        </AnimatedSection>
+      <TenureChart />
 
-        <div className="max-w-3xl mx-auto">
-          {experienceData.map((item, i) => (
-            <TimelineItem
-              key={i}
-              item={item}
-              index={i}
-              isLast={i === experienceData.length - 1}
-            />
-          ))}
-        </div>
+      <div className="mt-24 sm:mt-28">
+        {experienceData.roles.map((role) => (
+          <article
+            key={role.company}
+            className="group grid grid-cols-12 gap-x-10 gap-y-7 border-t border-hairline py-12 last:border-b sm:py-14 lg:py-16"
+          >
+            {/* ── When ─────────────────────────────────────── */}
+            <Reveal
+              className="col-span-12 sm:col-span-3 lg:col-span-2"
+              distance={10}
+            >
+              <p className="text-label tabular text-fg-2 uppercase">
+                {role.from}
+              </p>
+              <p className="text-label tabular mt-1.5 text-fg-3 uppercase">
+                — {role.to}
+              </p>
+            </Reveal>
+
+            {/* ── Who ──────────────────────────────────────── */}
+            <Reveal
+              className="col-span-12 sm:col-span-9 lg:col-span-3"
+              distance={10}
+              delay={0.06}
+            >
+              <h3 className="font-display text-sub text-fg">
+                {role.role}
+              </h3>
+              <a
+                href={role.companyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link-quiet text-note mt-3 inline-flex items-center gap-1.5 text-fg-2 hover:text-fg"
+              >
+                {role.company}
+                <ArrowUpRight
+                  aria-hidden="true"
+                  className="size-3.5"
+                  strokeWidth={1.5}
+                />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+              <p className="text-label mt-3 text-fg-3 uppercase">
+                {role.location}
+              </p>
+            </Reveal>
+
+            {/* ── What ─────────────────────────────────────── */}
+            <div className="col-span-12 lg:col-span-6 lg:col-start-7">
+              <MaskedLines
+                as="p"
+                lines={[role.note]}
+                className="font-display text-[clamp(1.1875rem,1.75vw,1.5rem)] leading-[1.24] tracking-[-0.012em] text-fg italic"
+              />
+              <Reveal delay={0.12}>
+                <p className="text-copy mt-5 max-w-[62ch] text-fg-2">
+                  {role.description}
+                </p>
+                <ul className="mt-7 flex flex-wrap items-center gap-x-2.5 gap-y-2">
+                  {role.tech.map((item, i) => (
+                    <li
+                      key={item}
+                      className="text-label flex items-center gap-2.5 text-fg-3 uppercase"
+                    >
+                      {i > 0 && (
+                        <span aria-hidden="true" className="text-hairline-loud">
+                          /
+                        </span>
+                      )}
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+            </div>
+          </article>
+        ))}
       </div>
-    </section>
+    </Section>
   );
 }

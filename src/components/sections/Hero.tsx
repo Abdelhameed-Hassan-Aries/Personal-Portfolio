@@ -1,229 +1,366 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { ArrowDown, Github, Linkedin, Mail } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import {
+  animate,
+  motion,
+  useMotionTemplate,
+  useMotionValue,
+} from "framer-motion";
+import { ArrowDownRight } from "lucide-react";
+import LensStage from "@/components/canvas/LensStage";
+import type { LineMetric, StageMetrics } from "@/components/canvas/types";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { useRenderTier } from "@/hooks/useRenderTier";
+import { EASE_EDITORIAL } from "@/lib/motion";
 import { heroData, siteConfig } from "@/data/portfolio";
 
-const TYPING_SPEED   = 80;
-const DELETING_SPEED = 45;
-const PAUSE_DURATION = 2200;
-
-function TypingAnimation({ roles }: { roles: string[] }) {
-  const [displayText, setDisplayText] = useState("");
-  const [roleIndex,   setRoleIndex]   = useState(0);
-  const [phase, setPhase] = useState<"typing" | "deleting">("typing");
-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null!);
+/**
+ * One display line of the hero headline.
+ *
+ * Revealed with a clip rather than a translate, deliberately: clipping
+ * is a paint operation, so the line's box never moves and the pixel
+ * measurements handed to the WebGL scene are valid from the first
+ * frame.
+ */
+function DisplayLine({
+  text,
+  italic,
+  delay,
+  reduced,
+  registerLine,
+  registerProbe,
+}: {
+  text: string;
+  italic: boolean;
+  delay: number;
+  reduced: boolean;
+  registerLine: (node: HTMLSpanElement | null) => void;
+  registerProbe: (node: HTMLElement | null) => void;
+}) {
+  const cover = useMotionValue(reduced ? 0 : 100);
+  const clipPath = useMotionTemplate`inset(-8% -14% ${cover}% -2%)`;
 
   useEffect(() => {
-    const currentRole = roles[roleIndex];
-
-    if (phase === "typing") {
-      if (displayText.length < currentRole.length) {
-        timeoutRef.current = setTimeout(() => {
-          setDisplayText(currentRole.slice(0, displayText.length + 1));
-        }, TYPING_SPEED);
-      } else {
-        timeoutRef.current = setTimeout(
-          () => setPhase("deleting"),
-          PAUSE_DURATION
-        );
-      }
-    } else if (phase === "deleting") {
-      if (displayText.length > 0) {
-        timeoutRef.current = setTimeout(() => {
-          setDisplayText(displayText.slice(0, -1));
-        }, DELETING_SPEED);
-      } else {
-        timeoutRef.current = setTimeout(() => {
-          setRoleIndex((i) => (i + 1) % roles.length);
-          setPhase("typing");
-        }, 0);
-      }
+    if (reduced) {
+      cover.set(0);
+      return;
     }
-
-    return () => clearTimeout(timeoutRef.current);
-  }, [displayText, phase, roleIndex, roles]);
+    const controls = animate(cover, 0, {
+      duration: 1.35,
+      delay,
+      ease: EASE_EDITORIAL,
+    });
+    return () => controls.stop();
+  }, [cover, delay, reduced]);
 
   return (
-    <span className="text-gradient-primary">
-      {displayText}
-      <span className="typing-cursor text-indigo-400 font-thin">|</span>
-    </span>
+    <motion.span
+      ref={registerLine}
+      data-reveal
+      className={`block ${italic ? "italic" : ""}`}
+      style={{ clipPath, WebkitClipPath: clipPath }}
+    >
+      {text}
+      {/* Zero-size inline-block: its box sits exactly on the text
+          baseline, which is what the scene anchors its type to. */}
+      <i
+        ref={registerProbe}
+        aria-hidden="true"
+        className="inline-block h-0 w-0 overflow-hidden align-baseline"
+      />
+    </motion.span>
   );
 }
 
-const containerVariants = {
-  hidden: {},
-  visible: {
-    transition: { staggerChildren: 0.15, delayChildren: 0.4 },
-  },
-};
-
-const EASE = [0.21, 0.47, 0.32, 0.98] as [number, number, number, number];
-
-const itemVariants = {
-  hidden:  { opacity: 0, y: 30 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } },
-};
-
 export default function Hero() {
-  const handleScrollDown = () => {
-    document.querySelector("#about")?.scrollIntoView({ behavior: "smooth" });
-  };
+  const reduced = usePrefersReducedMotion();
+  const tier = useRenderTier();
+
+  const sectionRef = useRef<HTMLElement>(null);
+  const lineNodes = useRef<(HTMLSpanElement | null)[]>([]);
+  const probeNodes = useRef<(HTMLElement | null)[]>([]);
+
+  const [metrics, setMetrics] = useState<StageMetrics | null>(null);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [canvasLost, setCanvasLost] = useState(false);
+
+  const canvasWanted = (tier === "full" || tier === "lite") && !canvasLost;
+
+  const measure = useCallback(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const base = section.getBoundingClientRect();
+    const lines: LineMetric[] = [];
+
+    heroData.display.forEach((line, i) => {
+      const node = lineNodes.current[i];
+      const probe = probeNodes.current[i];
+      const textNode = node?.firstChild;
+      if (!node || !probe || !textNode) return;
+
+      const range = document.createRange();
+      range.selectNodeContents(textNode);
+      const textRect = range.getBoundingClientRect();
+
+      const styles = getComputedStyle(node);
+      const fontSize = parseFloat(styles.fontSize);
+      const spacing = styles.letterSpacing;
+      const letterSpacing =
+        !spacing || spacing === "normal" ? 0 : parseFloat(spacing) / fontSize;
+
+      lines.push({
+        text: line.text,
+        italic: line.italic,
+        x: textRect.left - base.left,
+        baseline: probe.getBoundingClientRect().top - base.top,
+        fontSize,
+        width: textRect.width,
+        letterSpacing,
+      });
+    });
+
+    if (lines.length !== heroData.display.length) return;
+    setMetrics({ lines, width: base.width, height: base.height });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!canvasWanted) return;
+
+    let cancelled = false;
+    const run = () => {
+      if (!cancelled) measure();
+    };
+
+    run();
+    // Re-measure once webfonts have settled: serif metrics move the
+    // baseline noticeably between the fallback and Instrument Serif.
+    document.fonts?.ready.then(run).catch(() => {});
+
+    const observer = new ResizeObserver(run);
+    if (sectionRef.current) observer.observe(sectionRef.current);
+
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [canvasWanted, measure]);
 
   return (
     <section
-      id="hero"
-      className="relative min-h-screen flex flex-col items-center text-center px-6 overflow-hidden"
+      id="top"
+      ref={sectionRef}
+      className="relative isolate flex min-h-svh flex-col overflow-hidden"
     >
-      {/* Radial gradient overlay */}
-      <div
-        className="absolute inset-0 z-1 pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse 80% 70% at 50% 55%, rgba(2,2,10,0.65) 0%, rgba(2,2,10,0.25) 60%, transparent 100%)",
-        }}
-      />
+      {canvasWanted && (
+        <LensStage
+          metrics={metrics}
+          tier={tier === "full" ? "full" : "lite"}
+          reduced={reduced}
+          ready={sceneReady}
+          onReady={() => setSceneReady(true)}
+          onLost={() => {
+            setSceneReady(false);
+            setCanvasLost(true);
+          }}
+        />
+      )}
 
-      {/* Content */}
-      <motion.div
-        className="relative z-2 w-full max-w-5xl mx-auto px-4 sm:px-6 flex-1 flex flex-col items-center justify-center"
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-      >
-        {/* Available badge */}
-        {siteConfig.available && (
-          <motion.div variants={itemVariants} className="flex justify-center mb-6">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11px] font-medium [font-family:var(--font-jetbrains)] tracking-wider bg-emerald-500/10 border border-emerald-500/25 text-emerald-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Available for opportunities
-            </span>
+      {/* The canvas layer sits at z-10, above the DOM display type and
+          below everything else in the hero. Because the scene clears to
+          the same ink as the page and replays the headline at the exact
+          measured position, the handoff is invisible — and if WebGL ever
+          fails, the DOM type is simply uncovered again. */}
+      <div className="shell relative flex min-h-svh flex-1 flex-col">
+        {/* ── Standfirst ─────────────────────────────────────── */}
+        <div className="relative z-20 flex items-start justify-between gap-6 pt-28 sm:pt-32">
+          <motion.div
+            data-reveal
+            initial={reduced ? undefined : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1, delay: 0.15, ease: EASE_EDITORIAL }}
+            className="flex flex-col gap-3"
+          >
+            <p className="text-label text-fg-2 uppercase">{heroData.eyebrow}</p>
+            {siteConfig.available && (
+              <p className="text-note flex flex-wrap items-center gap-x-2.5 gap-y-1 text-fg-3">
+                <span
+                  aria-hidden="true"
+                  className="inline-block size-1.5 rounded-full bg-accent"
+                />
+                {siteConfig.availability}
+                <span aria-hidden="true" className="text-fg-4">
+                  /
+                </span>
+                {siteConfig.location}
+              </p>
+            )}
           </motion.div>
-        )}
 
-        {/* Greeting */}
-        <motion.p
-          variants={itemVariants}
-          className="text-xs sm:text-sm md:text-base [font-family:var(--font-jetbrains)] tracking-[0.2em] sm:tracking-[0.25em] text-white/40 uppercase mb-3 sm:mb-4"
-        >
-          {heroData.greeting}
-        </motion.p>
-
-        {/* Name */}
-        <motion.h1
-          variants={itemVariants}
-          className="font-bold [font-family:var(--font-space-grotesk)] tracking-tight text-white mb-3 sm:mb-4"
-          style={{ lineHeight: 1.05, fontSize: "clamp(2.6rem, 10vw, 6.5rem)" }}
-        >
-          {heroData.name.split(" ").map((word, i, arr) => (
-            <span key={i} className="inline-block mr-[0.2em]">
-              {i === arr.length - 1 ? (
-                <span className="text-gradient-primary">{word}</span>
-              ) : (
-                word
-              )}
-            </span>
-          ))}
-        </motion.h1>
-
-        {/* Typing animation row */}
-        <motion.div
-          variants={itemVariants}
-          className="font-semibold [font-family:var(--font-space-grotesk)] min-h-8 flex items-center justify-center mb-6 sm:mb-8"
-          style={{ fontSize: "clamp(1rem, 4vw, 1.875rem)" }}
-        >
-          <TypingAnimation roles={heroData.roles} />
-        </motion.div>
-
-        {/* Tagline */}
-        <motion.p
-          variants={itemVariants}
-          className="max-w-xl mx-auto text-sm sm:text-base md:text-lg text-white/50 leading-relaxed mb-8 sm:mb-12 px-2 sm:px-0"
-        >
-          {heroData.tagline}
-        </motion.p>
-
-        {/* CTA row */}
-        <motion.div
-          variants={itemVariants}
-          className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-10 sm:mb-16"
-        >
-          <motion.button
-            whileHover={{ scale: 1.04, boxShadow: "0 0 30px rgba(99,102,241,0.4)" }}
-            whileTap={{ scale: 0.97 }}
-            onClick={() =>
-              document.querySelector("#about")?.scrollIntoView({ behavior: "smooth" })
-            }
-            className="w-full sm:w-auto px-8 py-3 rounded-xl font-semibold text-sm bg-indigo-600 hover:bg-indigo-500 text-white transition-colors duration-200 sm:min-w-[150px]"
+          {/* Cover line, set opposite the eyebrow — the specialisation
+              in two lines, and the canvas load state beneath it. */}
+          <motion.div
+            data-reveal
+            initial={reduced ? undefined : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1, delay: 0.3, ease: EASE_EDITORIAL }}
+            className="hidden shrink-0 flex-col items-end gap-6 sm:flex"
           >
-            My Journey
-          </motion.button>
+            <p className="font-display text-right text-[clamp(1.0625rem,1.5vw,1.4375rem)] leading-[1.24] tracking-[-0.012em] text-fg-2 italic">
+              {heroData.note.map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
+            {canvasWanted && (
+              <LensLoadState visible={!sceneReady} reduced={reduced} />
+            )}
+          </motion.div>
+        </div>
 
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={() =>
-              document.querySelector("#contact")?.scrollIntoView({ behavior: "smooth" })
-            }
-            className="w-full sm:w-auto px-8 py-3 rounded-xl font-semibold text-sm glass border border-white/12 text-white/80 hover:text-white hover:border-indigo-500/40 transition-all duration-200 sm:min-w-[150px]"
-          >
-            {heroData.cta.secondary}
-          </motion.button>
-        </motion.div>
-
-        {/* Social links */}
-        <motion.div
-          variants={itemVariants}
-          className="flex items-center justify-center gap-6"
-        >
-          {[
-            { icon: Github,   href: siteConfig.github,             label: "GitHub"   },
-            { icon: Linkedin, href: siteConfig.linkedin,            label: "LinkedIn" },
-            { icon: Mail,     href: `mailto:${siteConfig.email}`,   label: "Email"    },
-          ].map(({ icon: Icon, href, label }) => (
-            <motion.a
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={label}
-              whileHover={{ scale: 1.15, color: "#a78bfa" }}
-              whileTap={{ scale: 0.9 }}
-              className="text-white/30 hover:text-white/80 transition-colors duration-200"
+        {/* ── Headline ───────────────────────────────────────── */}
+        <div className="flex flex-1 items-center py-14 sm:py-16">
+          <div className="w-full">
+            <h1 className="sr-only">{heroData.h1}</h1>
+            <div
+              aria-hidden="true"
+              className="font-display optical text-hero text-fg"
             >
-              <Icon size={22} />
-            </motion.a>
-          ))}
-        </motion.div>
-      </motion.div>
+              {heroData.display.map((line, i) => (
+                <DisplayLine
+                  key={line.text}
+                  text={line.text}
+                  italic={line.italic}
+                  delay={0.35 + i * 0.14}
+                  reduced={reduced}
+                  registerLine={(node) => {
+                    lineNodes.current[i] = node;
+                  }}
+                  registerProbe={(node) => {
+                    probeNodes.current[i] = node;
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
 
-      {/* Scroll indicator */}
-      <motion.button
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 2, duration: 1 }}
-        onClick={handleScrollDown}
-        className="relative sm:absolute sm:bottom-10 sm:left-1/2 sm:-translate-x-1/2 z-2 flex flex-col items-center gap-2 text-white/25 hover:text-white/60 transition-colors mb-8 sm:mb-0 mt-8 sm:mt-0"
-        aria-label="Scroll down"
-      >
-        <span className="text-xs [font-family:var(--font-jetbrains)] tracking-widest uppercase">scroll</span>
+        {/* ── Foot ───────────────────────────────────────────── */}
         <motion.div
-          animate={{ y: [0, 8, 0] }}
-          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          data-reveal
+          initial={reduced ? undefined : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1.1, delay: 0.95, ease: EASE_EDITORIAL }}
+          className="relative z-20 grid gap-x-10 gap-y-9 border-t border-hairline pt-8 pb-14 sm:pb-16 lg:grid-cols-12"
         >
-          <ArrowDown size={16} />
-        </motion.div>
-      </motion.button>
+          <p className="text-lede max-w-[46ch] text-fg-2 lg:col-span-6 xl:col-span-5">
+            {heroData.lede}
+          </p>
 
-      {/* Bottom fade */}
-      <div
-        className="absolute bottom-0 left-0 right-0 h-48 z-1 pointer-events-none"
-        style={{
-          background: "linear-gradient(to bottom, transparent, #02020a)",
-        }}
-      />
+          <div className="flex flex-col gap-8 lg:col-span-6 lg:col-start-8 xl:col-span-4 xl:col-start-9">
+            <dl className="grid grid-cols-3 gap-4">
+              {heroData.meta.map((item) => (
+                <div key={item.label} className="flex flex-col gap-1.5">
+                  <dt className="text-label text-fg-3 uppercase">
+                    {item.label}
+                  </dt>
+                  <dd className="text-note tabular text-fg">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-4">
+              <a
+                href={heroData.cta.primary.href}
+                className="text-label group inline-flex items-center gap-2.5 rounded-full border border-hairline px-5 py-3 text-fg uppercase transition-colors duration-500 hover:border-fg-3 hover:bg-elevated"
+              >
+                {heroData.cta.primary.label}
+                <ArrowDownRight
+                  aria-hidden="true"
+                  className="size-3.5 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-0.5 group-hover:translate-y-0.5"
+                  strokeWidth={1.5}
+                />
+              </a>
+              <a
+                href={heroData.cta.secondary.href}
+                className="link-quiet text-note text-fg-2 hover:text-fg"
+              >
+                {heroData.cta.secondary.label}
+              </a>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      <div className="relative z-20">
+        <ScrollCue reduced={reduced} />
+      </div>
     </section>
+  );
+}
+
+/**
+ * The designed load state for the canvas: a hairline with a cobalt
+ * segment travelling along it. No spinner, and it says what it is.
+ */
+function LensLoadState({
+  visible,
+  reduced,
+}: {
+  visible: boolean;
+  reduced: boolean;
+}) {
+  return (
+    <div
+      className="flex flex-col items-end gap-3 transition-opacity duration-700"
+      style={{ opacity: visible ? 1 : 0 }}
+      aria-hidden="true"
+    >
+      <span className="text-label text-fg-3 uppercase">
+        {reduced ? "Static render" : "Rendering lens"}
+      </span>
+      <span className="relative block h-px w-28 overflow-hidden bg-hairline">
+        {!reduced && (
+          <motion.span
+            className="absolute inset-y-0 w-10 bg-accent"
+            animate={{ x: ["-2.5rem", "7rem"] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+          />
+        )}
+      </span>
+    </div>
+  );
+}
+
+function ScrollCue({ reduced }: { reduced: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="absolute right-6 bottom-16 hidden flex-col items-center gap-4 xl:flex"
+    >
+      <span
+        className="text-label text-fg-3 uppercase"
+        style={{ writingMode: "vertical-rl" }}
+      >
+        Scroll
+      </span>
+      <span className="relative block h-14 w-px overflow-hidden bg-hairline">
+        {!reduced && (
+          <motion.span
+            className="absolute inset-x-0 h-5 bg-fg-3"
+            animate={{ y: ["-1.25rem", "3.5rem"] }}
+            transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
+          />
+        )}
+      </span>
+    </div>
   );
 }

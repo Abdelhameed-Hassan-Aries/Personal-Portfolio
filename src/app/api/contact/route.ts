@@ -85,25 +85,26 @@ export async function POST(req: NextRequest) {
       replyTo: sanitizedEmail,
       subject: `Portfolio contact from ${sanitizedName.replace(/[\r\n]+/g, " ")}`,
       html: `
-        <div style="font-family:sans-serif;max-width:600px;margin:auto;padding:32px;background:#0c0c1d;color:#f1f5f9;border-radius:12px;">
-          <h2 style="color:#a78bfa;margin:0 0 24px;">New message from your portfolio</h2>
+        <div style="font-family:Helvetica,Arial,sans-serif;max-width:600px;margin:auto;padding:36px;background:#0c0d10;color:#f7f7f8;">
+          <p style="margin:0 0 28px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;color:#9ba1ac;">
+            New message / portfolio
+          </p>
           <table style="width:100%;border-collapse:collapse;">
             <tr>
-              <td style="padding:8px 0;color:#64748b;width:100px;vertical-align:top;">Name</td>
-              <td style="padding:8px 0;color:#f1f5f9;">${escapeHtml(sanitizedName)}</td>
+              <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.09);color:#868c97;width:110px;vertical-align:top;font-size:13px;">Name</td>
+              <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.09);color:#f7f7f8;font-size:15px;">${escapeHtml(sanitizedName)}</td>
             </tr>
             <tr>
-              <td style="padding:8px 0;color:#64748b;vertical-align:top;">Email</td>
-              <td style="padding:8px 0;"><a href="mailto:${escapeHtml(sanitizedEmail)}" style="color:#6366f1;">${escapeHtml(sanitizedEmail)}</a></td>
+              <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.09);color:#868c97;vertical-align:top;font-size:13px;">Email</td>
+              <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.09);font-size:15px;"><a href="mailto:${escapeHtml(sanitizedEmail)}" style="color:#2e5bff;">${escapeHtml(sanitizedEmail)}</a></td>
             </tr>
             <tr>
-              <td style="padding:8px 0;color:#64748b;vertical-align:top;">Message</td>
-              <td style="padding:8px 0;color:#f1f5f9;white-space:pre-wrap;">${escapeHtml(sanitizedMessage)}</td>
+              <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.09);color:#868c97;vertical-align:top;font-size:13px;">Message</td>
+              <td style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.09);color:#f7f7f8;white-space:pre-wrap;font-size:15px;line-height:1.6;">${escapeHtml(sanitizedMessage)}</td>
             </tr>
           </table>
-          <hr style="border:none;border-top:1px solid rgba(255,255,255,0.07);margin:24px 0;"/>
-          <p style="color:#64748b;font-size:12px;margin:0;">
-            Sent from your portfolio contact form · Reply directly to this email to respond.
+          <p style="margin:28px 0 0;border-top:1px solid rgba(255,255,255,0.09);padding-top:16px;color:#656b76;font-size:12px;">
+            Sent from the portfolio contact form. Reply directly to this email to respond.
           </p>
         </div>
       `,

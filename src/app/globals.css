@@ -1,208 +1,286 @@
 @import "tailwindcss";
 
-/* ── Design tokens ──────────────────────────────── */
-@theme inline {
-  --color-space:     #02020a;
-  --color-surface:   #0c0c1d;
-  --color-surface2:  #0f0f22;
-  --color-border:    rgba(255, 255, 255, 0.07);
-  --color-primary:   #6366f1;
-  --color-secondary: #06b6d4;
-  --color-accent:    #a78bfa;
-  --color-warn:      #f59e0b;
-  --color-text:      #f1f5f9;
-  --color-muted:     #64748b;
+/* ═══════════════════════════════════════════════════════════════
+   EDITORIAL DEPTH — token layer
+   Near-monochrome on purpose. The refractive lens in the hero is
+   the only thing on the page allowed to be colourful; cobalt is
+   reserved for links, focus and one or two genuine emphases.
+   ═══════════════════════════════════════════════════════════════ */
 
-  --font-heading: var(--font-space-grotesk), 'Helvetica Neue', sans-serif;
-  --font-body:    var(--font-inter), 'Helvetica Neue', sans-serif;
-  --font-mono:    var(--font-jetbrains), 'Courier New', monospace;
+@theme {
+  /* ── Surfaces ─────────────────────────────────────────────── */
+  --color-ink: #0c0d10;
+  --color-elevated: #14161b;
+  --color-elevated-2: #1c1f26;
 
-  /* Custom animations */
-  --animate-float:     float 6s ease-in-out infinite;
-  --animate-glow:      glow 3s ease-in-out infinite alternate;
-  --animate-pulse-slow: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  --animate-spin-slow: spin 12s linear infinite;
+  /* ── Rules ────────────────────────────────────────────────── */
+  --color-hairline: rgba(255, 255, 255, 0.09);
+  --color-hairline-soft: rgba(255, 255, 255, 0.05);
+  --color-hairline-loud: rgba(255, 255, 255, 0.18);
+
+  /* ── Type colours (contrast vs #0C0D10) ───────────────────── */
+  --color-fg: #f7f7f8; /* 18.0 : 1 */
+  --color-fg-2: #9ba1ac; /*  7.5 : 1 — body, meta        */
+  --color-fg-3: #868c97; /*  5.8 : 1 — small meta        */
+  --color-fg-4: #656b76; /*  3.6 : 1 — large / decorative only */
+
+  /* ── Accent ───────────────────────────────────────────────── */
+  --color-accent: #2e5bff;
+  --color-accent-soft: rgba(46, 91, 255, 0.16);
+
+  /* ── Families ─────────────────────────────────────────────── */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-display: var(--font-instrument-serif), ui-serif, Iowan Old Style,
+    Georgia, serif;
+
+  /* ── Editorial type scale ─────────────────────────────────────
+     Display sizes carry their own tight leading and optical
+     tracking; grotesk sizes carry comfortable reading leading. */
+  --text-hero: clamp(4.5rem, 13.2vw, 11rem);
+  --text-hero--line-height: 0.87;
+  --text-hero--letter-spacing: -0.03em;
+
+  --text-title: clamp(2.4rem, 7.4vw, 7.5rem);
+  --text-title--line-height: 0.9;
+  --text-title--letter-spacing: -0.024em;
+
+  --text-quote: clamp(1.5rem, 3.4vw, 3rem);
+  --text-quote--line-height: 1.1;
+  --text-quote--letter-spacing: -0.018em;
+
+  --text-sub: clamp(1.3125rem, 2.1vw, 1.875rem);
+  --text-sub--line-height: 1.16;
+  --text-sub--letter-spacing: -0.014em;
+
+  --text-lede: clamp(1.0625rem, 1.15vw, 1.25rem);
+  --text-lede--line-height: 1.6;
+  --text-lede--letter-spacing: -0.008em;
+
+  --text-copy: 1rem;
+  --text-copy--line-height: 1.68;
+  --text-copy--letter-spacing: -0.004em;
+
+  --text-note: 0.875rem;
+  --text-note--line-height: 1.62;
+  --text-note--letter-spacing: 0em;
+
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.1;
+  --text-label--letter-spacing: 0.16em;
+  --text-label--font-weight: 500;
+
+  /* ── Motion ───────────────────────────────────────────────── */
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-mass: cubic-bezier(0.33, 0, 0.15, 1);
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50%       { transform: translateY(-18px); }
-}
+/* ═══════════════════════════════════════════════════════════════
+   Base
+   ═══════════════════════════════════════════════════════════════ */
 
-@keyframes glow {
-  from { box-shadow: 0 0 20px rgba(99, 102, 241, 0.25); }
-  to   { box-shadow: 0 0 50px rgba(99, 102, 241, 0.55), 0 0 90px rgba(99, 102, 241, 0.2); }
-}
-
-@keyframes typing-cursor {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0; }
-}
-
-/* ── Base reset ─────────────────────────────────── */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html {
-  scroll-behavior: smooth;
+  /* Framer Motion measures scroll-linked targets against their scroll
+     container and warns in development when that container is static.
+     The container here is the document element, so: relative. */
+  position: relative;
+  background-color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
-  background-color: #02020a;
-  color: #f1f5f9;
-  font-family: var(--font-inter), 'Helvetica Neue', sans-serif;
-  overflow-x: hidden;
-  cursor: none;
+  margin: 0;
+  background-color: var(--color-ink);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-copy);
+  line-height: 1.68;
+  overflow-x: clip;
+  font-synthesis-weight: none;
 }
 
-/* Show default cursor on mobile */
-@media (max-width: 768px) {
-  body { cursor: auto; }
+/* Anchor scrolling only smooths when Lenis is absent and the
+   visitor has not asked for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
 }
 
-/* ── Custom scrollbar ───────────────────────────── */
-::-webkit-scrollbar          { width: 5px; }
-::-webkit-scrollbar-track    { background: #02020a; }
-::-webkit-scrollbar-thumb    { background: #6366f1; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #a78bfa; }
-
-/* ── Selection ──────────────────────────────────── */
 ::selection {
-  background: rgba(99, 102, 241, 0.35);
-  color: #f1f5f9;
+  background: rgba(46, 91, 255, 0.34);
+  color: #fff;
 }
 
-/* ── Utility classes ────────────────────────────── */
-@layer utilities {
-  .text-gradient-primary {
-    background: linear-gradient(135deg, #6366f1 0%, #a78bfa 50%, #06b6d4 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .text-gradient-secondary {
-    background: linear-gradient(135deg, #06b6d4 0%, #6366f1 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .glass {
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-  }
-
-  .glass-hover {
-    background: rgba(255, 255, 255, 0.03);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    transition: all 0.3s ease;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.06);
-      border-color: rgba(99, 102, 241, 0.3);
-    }
-  }
-
-  .glow-primary {
-    box-shadow:
-      0 0 25px rgba(99, 102, 241, 0.3),
-      0 0 50px rgba(99, 102, 241, 0.1);
-  }
-
-  .glow-secondary {
-    box-shadow:
-      0 0 25px rgba(6, 182, 212, 0.3),
-      0 0 50px rgba(6, 182, 212, 0.1);
-  }
-
-  .glow-accent {
-    box-shadow:
-      0 0 25px rgba(167, 139, 250, 0.3),
-      0 0 50px rgba(167, 139, 250, 0.1);
-  }
-
-  .border-gradient-primary {
-    position: relative;
-
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      padding: 1px;
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.6), rgba(6, 182, 212, 0.6));
-      -webkit-mask:
-        linear-gradient(#fff 0 0) content-box,
-        linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
-    }
-  }
-
-  .section-padding {
-    padding-top: 4rem;
-    padding-bottom: 4rem;
-    padding-left: 1.25rem;
-    padding-right: 1.25rem;
-
-    @media (min-width: 640px) {
-      padding-top: 6rem;
-      padding-bottom: 6rem;
-      padding-left: 1.5rem;
-      padding-right: 1.5rem;
-    }
-
-    @media (min-width: 1024px) {
-      padding-top: 7rem;
-      padding-bottom: 7rem;
-      padding-left: 2rem;
-      padding-right: 2rem;
-    }
-  }
-
-  .max-content {
-    max-width: 80rem;
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .noise-overlay {
-    position: relative;
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      opacity: 0.015;
-      pointer-events: none;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-      background-size: 256px 256px;
-    }
-  }
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-ink);
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2e36;
+  border: 3px solid var(--color-ink);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3f49;
 }
 
-/* ── Typing cursor animation ─────────────────────── */
-.typing-cursor {
-  animation: typing-cursor 1s ease-in-out infinite;
-}
-
-/* ── Gradient divider ───────────────────────────── */
-.gradient-divider {
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.6), rgba(6, 182, 212, 0.6), transparent);
-}
-
-/* ── Focus styles ───────────────────────────────── */
 :focus-visible {
-  outline: 2px solid rgba(99, 102, 241, 0.6);
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Lenis
+   ═══════════════════════════════════════════════════════════════ */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Utilities
+   ═══════════════════════════════════════════════════════════════ */
+
+/* The page shell. Wide, with gutters that grow rather than a
+   centred column that suddenly stops. */
+@utility shell {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+  @media (width >= 40rem) {
+    padding-inline: 2.5rem;
+  }
+  @media (width >= 64rem) {
+    padding-inline: 3.5rem;
+  }
+  @media (width >= 90rem) {
+    padding-inline: 4.5rem;
+  }
+}
+
+/* Optical alignment for large display type: pulls the round or
+   flat left sidebearing back to the true margin. */
+@utility optical {
+  margin-left: -0.042em;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A hairline that spans the full viewport regardless of shell
+   padding, used to divide editorial blocks. */
+@utility rule-bleed {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 1px;
+    background: var(--color-hairline);
+  }
+}
+
+/* Underline that grows from the leading edge — used on text links
+   in place of a permanent underline. */
+@utility link-quiet {
+  position: relative;
+  color: var(--color-fg);
+  text-decoration: none;
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -0.14em;
+    width: 100%;
+    height: 1px;
+    background: currentColor;
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 0.7s var(--ease-editorial);
+  }
+  &:hover::after,
+  &:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Reveal primitive support: a mask that the child slides out of. */
+@utility line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Film grain — a single fixed layer, not per-surface noise.
+   ═══════════════════════════════════════════════════════════════ */
+
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.016;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 240px 240px;
+  mix-blend-mode: screen;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Reduced motion — a safety net beneath the JS-level handling.
+   ═══════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Everything that would have animated in is simply already there.
+     `!important` outranks the inline styles Framer Motion writes, so
+     this holds even before JS has resolved the preference. */
+  [data-reveal],
+  [data-parallax] {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+
+  .grain {
+    opacity: 0.012;
+  }
 }

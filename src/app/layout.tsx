@@ -1,11 +1,14 @@
-import type { Metadata } from "next";
-import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Instrument_Serif, Inter } from "next/font/google";
 import "./globals.css";
+import SmoothScroll from "@/components/motion/SmoothScroll";
+import { siteConfig } from "@/data/portfolio";
 
-const spaceGrotesk = Space_Grotesk({
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
-  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-instrument-serif",
+  weight: "400",
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -15,51 +18,60 @@ const inter = Inter({
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  weight: ["400", "500"],
-  display: "swap",
-});
+const description =
+  "Senior frontend engineer with six years inside product teams, specialising in Shopify. Pixel-perfect, performant, accessible storefronts for international brands, and React platforms built to last.";
 
 export const metadata: Metadata = {
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
-  title: "Abdelhameed Hassan — Senior Frontend Engineer",
-  description:
-    "Senior Frontend Engineer with 5+ years of experience building scalable, high-performance web applications. Shopify expert, React specialist, and e-commerce architect.",
+  title: `${siteConfig.name} — ${siteConfig.title}`,
+  description,
+  applicationName: siteConfig.name,
+  authors: [{ name: siteConfig.name }],
   keywords: [
-    "frontend engineer",
-    "shopify",
+    "senior frontend engineer",
+    "shopify developer",
+    "shopify liquid",
+    "e-commerce frontend",
     "react",
     "next.js",
     "typescript",
-    "e-commerce",
-    "portfolio",
+    "graphql",
+    "web accessibility",
     "abdelhameed hassan",
   ],
-  authors: [{ name: "Abdelhameed Hassan" }],
+  icons: { icon: "/favicon.svg", shortcut: "/favicon.svg" },
   openGraph: {
-    title: "Abdelhameed Hassan — Senior Frontend Engineer",
-    description:
-      "Senior Frontend Engineer specialising in Shopify, React, and high-performance web applications.",
+    title: `${siteConfig.name} — ${siteConfig.title}`,
+    description,
     type: "website",
+    locale: "en_GB",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0c0d10",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${instrumentSerif.variable} ${inter.variable}`}
+      suppressHydrationWarning
     >
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <a
+          href="#main"
+          className="text-label sr-only bg-elevated-2 px-5 py-3 text-fg uppercase focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-70 focus:rounded-full"
+        >
+          Skip to content
+        </a>
+        <SmoothScroll />
+        {children}
+        <div className="grain" aria-hidden="true" />
+      </body>
     </html>
   );
 }

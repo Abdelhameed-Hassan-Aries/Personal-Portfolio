@@ -1,357 +1,299 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Send,
-  Github,
-  Linkedin,
-  Mail,
-  CheckCircle2,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
-import { siteConfig } from "@/data/portfolio";
-import AnimatedSection from "@/components/ui/AnimatedSection";
+import { useId, useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import Section from "@/components/ui/Section";
+import SectionHead from "@/components/ui/SectionHead";
+import { Reveal } from "@/components/motion/Reveal";
+import { contactData, siteConfig } from "@/data/portfolio";
 
-interface FormState {
-  name: string;
-  email: string;
-  message: string;
-}
+type Status =
+  | { state: "idle" }
+  | { state: "sending" }
+  | { state: "sent" }
+  | { state: "failed"; message: string };
 
-type SubmitState = "idle" | "submitting" | "success" | "error";
+type FieldName = "name" | "email" | "message";
 
-function FloatingLabel({
-  id,
-  label,
-  value,
-  onChange,
-  type = "text",
-  multiline = false,
-  disabled = false,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  type?: string;
-  multiline?: boolean;
-  disabled?: boolean;
-}) {
-  const [focused, setFocused] = useState(false);
-  const isRaised = focused || value.length > 0;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  const baseClass = [
-    "w-full bg-white/4 border rounded-xl px-4 text-white text-sm",
-    "[font-family:var(--font-inter)] placeholder-transparent",
-    "focus:outline-none transition-colors duration-200 resize-none",
-    disabled
-      ? "border-white/4 opacity-50 cursor-not-allowed"
-      : "border-white/8 focus:border-indigo-500/50",
-  ].join(" ");
+export default function Contact() {
+  const formId = useId();
+  const [status, setStatus] = useState<Status>({ state: "idle" });
+  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
+  const formRef = useRef<HTMLFormElement>(null);
+
+  const validate = (values: Record<FieldName, string>) => {
+    const next: Partial<Record<FieldName, string>> = {};
+    if (!values.name.trim()) next.name = "Please add your name.";
+    if (!values.email.trim()) next.email = "Please add an email address.";
+    else if (!EMAIL_RE.test(values.email.trim()))
+      next.email = "That email address doesn't look right.";
+    if (!values.message.trim()) next.message = "Please add a message.";
+    return next;
+  };
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const values = {
+      name: String(data.get("name") ?? ""),
+      email: String(data.get("email") ?? ""),
+      message: String(data.get("message") ?? ""),
+    };
+
+    const found = validate(values);
+    setErrors(found);
+    if (Object.keys(found).length) {
+      const first = Object.keys(found)[0] as FieldName;
+      form.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+
+    setStatus({ state: "sending" });
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        error?: string;
+      };
+
+      if (!response.ok) {
+        setStatus({
+          state: "failed",
+          message:
+            payload.error ??
+            "The message could not be sent. Please email me directly.",
+        });
+        return;
+      }
+
+      form.reset();
+      setStatus({ state: "sent" });
+    } catch {
+      setStatus({
+        state: "failed",
+        message:
+          "The message could not be sent — the network refused it. Please email me directly.",
+      });
+    }
+  }
+
+  const sending = status.state === "sending";
 
   return (
-    <div className="relative">
-      <label
-        htmlFor={id}
-        className={[
-          "absolute left-4 pointer-events-none select-none transition-all duration-200",
-          isRaised
-            ? "top-2 text-[10px] text-indigo-400 [font-family:var(--font-jetbrains)] tracking-wider"
-            : "top-1/2 -translate-y-1/2 text-sm text-white/30",
-        ].join(" ")}
-        style={{ top: multiline && !isRaised ? "1.2rem" : undefined }}
-      >
-        {label}
-      </label>
+    <Section id="contact">
+      <SectionHead
+        id="contact"
+        index={contactData.index}
+        kicker={contactData.kicker}
+        title={contactData.title}
+        meta={siteConfig.availability}
+      />
 
-      {multiline ? (
-        <textarea
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          rows={5}
-          disabled={disabled}
-          className={`${baseClass} pt-6 pb-4`}
-        />
-      ) : (
-        <input
-          id={id}
-          type={type}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          disabled={disabled}
-          className={`${baseClass} pt-5 pb-3 h-14`}
-        />
-      )}
-    </div>
+      <div className="mt-20 grid grid-cols-12 gap-x-10 gap-y-20 sm:mt-24">
+        {/* ── Direct ───────────────────────────────────────── */}
+        <div className="col-span-12 lg:col-span-5">
+          <Reveal>
+            <p className="text-lede max-w-[44ch] text-fg-2">
+              {contactData.body}
+            </p>
+          </Reveal>
+
+          <Reveal delay={0.1} className="mt-12">
+            <p className="text-label text-fg-3 uppercase">Email</p>
+            <a
+              href={`mailto:${siteConfig.email}`}
+              className="link-quiet font-display mt-3 inline-block text-[clamp(1.375rem,2.5vw,2.125rem)] leading-[1.1] tracking-[-0.018em] break-all text-fg"
+            >
+              {siteConfig.email}
+            </a>
+          </Reveal>
+
+          <Reveal delay={0.16}>
+            <dl className="mt-12 grid grid-cols-2 gap-x-8 gap-y-8 border-t border-hairline pt-8">
+              <div>
+                <dt className="text-label text-fg-3 uppercase">Elsewhere</dt>
+                <dd className="mt-3 flex flex-col items-start gap-2">
+                  <a
+                    href={siteConfig.github}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="link-quiet text-note text-fg-2 hover:text-fg"
+                  >
+                    GitHub
+                  </a>
+                  <a
+                    href={siteConfig.linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="link-quiet text-note text-fg-2 hover:text-fg"
+                  >
+                    LinkedIn
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-label text-fg-3 uppercase">Where</dt>
+                <dd className="text-note mt-3 text-fg-2">
+                  {siteConfig.location}
+                  <br />
+                  <span className="text-fg-3">{siteConfig.availability}</span>
+                </dd>
+              </div>
+            </dl>
+          </Reveal>
+        </div>
+
+        {/* ── Form ─────────────────────────────────────────── */}
+        <div className="col-span-12 lg:col-span-6 lg:col-start-7">
+          <Reveal delay={0.08}>
+            <form
+              ref={formRef}
+              noValidate
+              onSubmit={onSubmit}
+              className="flex flex-col gap-10"
+            >
+              <Field
+                id={`${formId}-name`}
+                name="name"
+                label={contactData.form.fields.name.label}
+                placeholder={contactData.form.fields.name.placeholder}
+                autoComplete="name"
+                error={errors.name}
+                disabled={sending}
+              />
+              <Field
+                id={`${formId}-email`}
+                name="email"
+                type="email"
+                label={contactData.form.fields.email.label}
+                placeholder={contactData.form.fields.email.placeholder}
+                autoComplete="email"
+                error={errors.email}
+                disabled={sending}
+              />
+              <Field
+                id={`${formId}-message`}
+                name="message"
+                label={contactData.form.fields.message.label}
+                placeholder={contactData.form.fields.message.placeholder}
+                error={errors.message}
+                disabled={sending}
+                multiline
+              />
+
+              <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
+                <button
+                  type="submit"
+                  disabled={sending}
+                  className="text-label group inline-flex items-center gap-3 rounded-full border border-hairline px-6 py-3.5 text-fg uppercase transition-colors duration-500 hover:border-fg-3 hover:bg-elevated disabled:cursor-not-allowed disabled:text-fg-4"
+                >
+                  {sending ? contactData.form.sending : contactData.form.submit}
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-3.5 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1"
+                    strokeWidth={1.5}
+                  />
+                </button>
+
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className="text-note max-w-[42ch] text-fg-2"
+                >
+                  {status.state === "sent" && contactData.form.success}
+                </p>
+              </div>
+
+              {status.state === "failed" && (
+                <p
+                  role="alert"
+                  className="text-note max-w-[54ch] border-l border-accent pl-5 text-fg-2"
+                >
+                  {status.message}{" "}
+                  <a
+                    href={`mailto:${siteConfig.email}`}
+                    className="link-quiet text-fg"
+                  >
+                    {siteConfig.email}
+                  </a>
+                </p>
+              )}
+            </form>
+          </Reveal>
+        </div>
+      </div>
+    </Section>
   );
 }
 
-export default function Contact() {
-  const [form, setForm] = useState<FormState>({
-    name: "",
-    email: "",
-    message: "",
-  });
-  const [submitState, setSubmit] = useState<SubmitState>("idle");
-  const [errorMessage, setError] = useState("");
+type FieldProps = {
+  id: string;
+  name: FieldName;
+  label: string;
+  placeholder: string;
+  type?: string;
+  autoComplete?: string;
+  error?: string;
+  disabled?: boolean;
+  multiline?: boolean;
+};
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmit("submitting");
-    setError("");
-
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-
-      const data = await res.json().catch(() => ({}));
-
-      if (!res.ok) {
-        throw new Error(
-          data.error ??
-            (res.status === 503
-              ? "Email service not configured. Add RESEND_API_KEY to .env.local."
-              : "Something went wrong. Please try again."),
-        );
-      }
-
-      setSubmit("success");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Failed to send. Please try again.",
-      );
-      setSubmit("error");
-    }
+/**
+ * Ruled inputs rather than boxes: a label above, a hairline beneath, and
+ * a cobalt underline on focus. The rule doubles as the error indicator.
+ */
+function Field({
+  id,
+  name,
+  label,
+  placeholder,
+  type = "text",
+  autoComplete,
+  error,
+  disabled,
+  multiline,
+}: FieldProps) {
+  const errorId = `${id}-error`;
+  const shared = {
+    id,
+    name,
+    placeholder,
+    disabled,
+    autoComplete,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? errorId : undefined,
+    className: [
+      "text-lede w-full border-b bg-transparent pt-3 pb-3.5 text-fg",
+      "placeholder:text-fg-4 focus:outline-none",
+      "transition-[border-color,color] duration-500",
+      error
+        ? "border-accent"
+        : "border-hairline hover:border-hairline-loud focus:border-accent",
+      "disabled:text-fg-3",
+    ].join(" "),
   };
 
-  const socials = [
-    { icon: Github,   href: siteConfig.github,                 label: "GitHub"   },
-    { icon: Linkedin, href: siteConfig.linkedin,                label: "LinkedIn" },
-    { icon: Mail,     href: `mailto:${siteConfig.email}`,       label: "Email"    },
-  ];
-
-  const isBusy = submitState === "submitting";
-
   return (
-    <section
-      id="contact"
-      className="relative section-padding"
-      style={{
-        background:
-          "radial-gradient(ellipse 80% 70% at 50% 100%, rgba(99,102,241,0.08) 0%, transparent 70%), #02020a",
-      }}
-    >
-      <div className="gradient-divider mb-12 sm:mb-20" />
-
-      <div className="max-content">
-        <AnimatedSection className="text-center mb-10 sm:mb-16">
-          <p className="text-xs [font-family:var(--font-jetbrains)] tracking-[0.4em] text-indigo-400 uppercase mb-4">
-            {"// 05. CONTACT"}
-          </p>
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold [font-family:var(--font-space-grotesk)] text-white">
-            Let&apos;s Build
-            <br />
-            <span className="text-gradient-primary">Something Great</span>
-          </h2>
-          <p className="mt-4 sm:mt-6 text-white/40 text-sm sm:text-base max-w-xl mx-auto">
-            Have a project in mind, a role to fill, or just want to say hi? My
-            inbox is always open.
-          </p>
-        </AnimatedSection>
-
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-20 items-start max-w-5xl mx-auto">
-          {/* Left — info */}
-          <AnimatedSection direction="left">
-            <div className="space-y-8">
-              <div>
-                <p className="text-white/60 text-sm leading-relaxed mb-6">
-                  Whether you&apos;re a startup looking for a senior frontend
-                  engineer, a Shopify brand needing expert development, or just
-                  someone with an interesting idea — I&apos;d love to hear from
-                  you.
-                </p>
-                <a
-                  href={`mailto:${siteConfig.email}`}
-                  className="text-indigo-400 hover:text-indigo-300 transition-colors text-sm [font-family:var(--font-jetbrains)]"
-                >
-                  {siteConfig.email}
-                </a>
-              </div>
-
-              <div>
-                <p className="text-xs [font-family:var(--font-jetbrains)] tracking-widest text-white/25 uppercase mb-4">
-                  Find me on
-                </p>
-                <div className="flex gap-3">
-                  {socials.map(({ icon: Icon, href, label }) => (
-                    <motion.a
-                      key={label}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={label}
-                      whileHover={{ scale: 1.12, y: -2 }}
-                      whileTap={{ scale: 0.93 }}
-                      className="w-10 h-10 rounded-xl glass border border-white/8 hover:border-indigo-500/30 flex items-center justify-center text-white/40 hover:text-white/80 transition-colors duration-200"
-                    >
-                      <Icon size={18} />
-                    </motion.a>
-                  ))}
-                </div>
-              </div>
-
-              {/* Quick facts */}
-              <div className="space-y-3">
-                {[
-                  { label: "Timezone",      value: "EET (UTC+2)"                    },
-                  { label: "Open to",       value: "Full-time · Part-time · Remote" },
-                ].map(({ label, value }) => (
-                  <div
-                    key={label}
-                    className="flex justify-between items-center py-2 border-b border-white/5"
-                  >
-                    <span className="text-xs text-white/30 [font-family:var(--font-jetbrains)]">
-                      {label}
-                    </span>
-                    <span className="text-xs text-white/60 [font-family:var(--font-jetbrains)]">
-                      {value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </AnimatedSection>
-
-          {/* Right — form */}
-          <AnimatedSection direction="right" delay={0.1}>
-            <div className="glass rounded-2xl p-8 border border-white/7">
-              <AnimatePresence mode="wait">
-                {submitState === "success" ? (
-                  <motion.div
-                    key="success"
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="flex flex-col items-center justify-center gap-4 py-12 text-center"
-                  >
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{
-                        type: "spring",
-                        stiffness: 300,
-                        damping: 20,
-                      }}
-                    >
-                      <CheckCircle2 size={52} className="text-emerald-400" />
-                    </motion.div>
-                    <h3 className="text-xl font-bold text-white [font-family:var(--font-space-grotesk)]">
-                      Message sent!
-                    </h3>
-                    <p className="text-sm text-white/50">
-                      Thanks for reaching out. I&apos;ll get back to you within
-                      24 hours.
-                    </p>
-                    <motion.button
-                      whileHover={{ scale: 1.04 }}
-                      whileTap={{ scale: 0.96 }}
-                      onClick={() => {
-                        setSubmit("idle");
-                        setForm({ name: "", email: "", message: "" });
-                      }}
-                      className="mt-2 text-sm text-indigo-400 hover:text-indigo-300 transition-colors"
-                    >
-                      Send another message
-                    </motion.button>
-                  </motion.div>
-                ) : (
-                  <motion.form
-                    key="form"
-                    onSubmit={handleSubmit}
-                    className="space-y-4"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                  >
-                    <FloatingLabel
-                      id="name"
-                      label="Your Name"
-                      value={form.name}
-                      onChange={(v) => setForm((f) => ({ ...f, name: v }))}
-                      disabled={isBusy}
-                    />
-                    <FloatingLabel
-                      id="email"
-                      label="Email Address"
-                      type="email"
-                      value={form.email}
-                      onChange={(v) => setForm((f) => ({ ...f, email: v }))}
-                      disabled={isBusy}
-                    />
-                    <FloatingLabel
-                      id="message"
-                      label="Your Message"
-                      value={form.message}
-                      onChange={(v) => setForm((f) => ({ ...f, message: v }))}
-                      multiline
-                      disabled={isBusy}
-                    />
-
-                    {/* Error banner */}
-                    <AnimatePresence>
-                      {submitState === "error" && errorMessage && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -6 }}
-                          className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs [font-family:var(--font-jetbrains)]"
-                        >
-                          <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                          {errorMessage}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-
-                    <motion.button
-                      type="submit"
-                      disabled={isBusy}
-                      whileHover={
-                        !isBusy
-                          ? { scale: 1.02, boxShadow: "0 0 30px rgba(99,102,241,0.35)" }
-                          : {}
-                      }
-                      whileTap={!isBusy ? { scale: 0.98 } : {}}
-                      className="w-full py-3.5 rounded-xl font-semibold text-sm bg-indigo-600 hover:bg-indigo-500 disabled:bg-indigo-600/50 text-white transition-colors duration-200 flex items-center justify-center gap-2"
-                    >
-                      {isBusy ? (
-                        <>
-                          <Loader2 size={16} className="animate-spin" />
-                          Sending…
-                        </>
-                      ) : (
-                        <>
-                          <Send size={16} />
-                          Send Message
-                        </>
-                      )}
-                    </motion.button>
-                  </motion.form>
-                )}
-              </AnimatePresence>
-            </div>
-          </AnimatedSection>
-        </div>
-      </div>
-    </section>
+    <div className="flex flex-col">
+      <label htmlFor={id} className="text-label text-fg-3 uppercase">
+        {label}
+      </label>
+      {multiline ? (
+        <textarea {...shared} rows={4} className={`${shared.className} resize-none`} />
+      ) : (
+        <input {...shared} type={type} />
+      )}
+      {error && (
+        <p id={errorId} className="text-note mt-3 text-fg-2">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }
