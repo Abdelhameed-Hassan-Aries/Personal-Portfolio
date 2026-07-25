@@ -19,7 +19,7 @@ export const arrival = {
   figures: [
     { value: "6+", label: "Years" },
     { value: "5", label: "Teams" },
-    { value: "3", label: "Continents" },
+    { value: "20+", label: "Technologies" },
   ],
 } as const;
 

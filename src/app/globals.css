@@ -13,7 +13,9 @@
   --color-line: #35353c;
   --color-ink: #f4f1ec;
   --color-ash: #a8a39c;
-  --color-ash-dim: #6f6b66;
+  /* 5.9:1 on --color-void. The dimmer #6f6b66 measured 3.65:1, which fails
+     WCAG AA for the 11px labels this token is used on. */
+  --color-ash-dim: #8b8680;
   --color-sodium: #ff9b54;
   --color-sodium-dim: #a35f2f;
 
