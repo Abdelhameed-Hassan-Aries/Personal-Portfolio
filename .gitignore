@@ -30,6 +30,10 @@ bun-error.log*
 # vercel
 .vercel
 
+# visual-verification output
+/shots/
+/shots-rm/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

@@ -1,64 +1,39 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Inter, JetBrains_Mono } from "next/font/google";
+import { Archivo, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const archivo = Archivo({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
-  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-archivo",
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
-const inter = Inter({
+const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
+  variable: "--font-plex-mono",
   weight: ["400", "500"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
   title: "Abdelhameed Hassan — Senior Frontend Engineer",
   description:
-    "Senior Frontend Engineer with 5+ years of experience building scalable, high-performance web applications. Shopify expert, React specialist, and e-commerce architect.",
-  keywords: [
-    "frontend engineer",
-    "shopify",
-    "react",
-    "next.js",
-    "typescript",
-    "e-commerce",
-    "portfolio",
-    "abdelhameed hassan",
-  ],
+    "Six years of frontend engineering, drawn as data. Shopify, React and TypeScript.",
   authors: [{ name: "Abdelhameed Hassan" }],
   openGraph: {
     title: "Abdelhameed Hassan — Senior Frontend Engineer",
     description:
-      "Senior Frontend Engineer specialising in Shopify, React, and high-performance web applications.",
+      "Six years of frontend engineering, drawn as data. Shopify, React and TypeScript.",
     type: "website",
   },
 };
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${spaceGrotesk.variable} ${inter.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="en" className={`${archivo.variable} ${plexMono.variable}`}>
       <body className="antialiased">{children}</body>
     </html>
   );
