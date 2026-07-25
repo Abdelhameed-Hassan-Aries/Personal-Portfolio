@@ -8,7 +8,10 @@
   --color-rule-soft: rgba(244, 241, 234, 0.055);
   --color-mark: #f4f1ea;
   --color-mark-2: rgba(244, 241, 234, 0.66);
-  --color-mark-3: rgba(244, 241, 234, 0.44);
+  /* 0.44 composited over --color-ground measured 3.99:1, which fails WCAG AA
+     for the 11px legend/axis labels this token carries. 0.52 gives ~5.3:1
+     while staying clearly separated from --color-mark-2. */
+  --color-mark-3: rgba(244, 241, 234, 0.52);
 
   /* ── The ramp. Colour means domain. Nothing else uses colour. ── */
   --color-commerce: #f2a93b;
