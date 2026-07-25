@@ -22,7 +22,7 @@ export default function Experience() {
         {experienceData.roles.map((role) => (
           <article
             key={role.company}
-            className="group grid grid-cols-12 gap-x-10 gap-y-7 border-t border-hairline py-12 last:border-b sm:py-14 lg:py-16"
+            className="group grid grid-cols-12 gap-x-6 gap-y-7 border-t border-hairline py-12 last:border-b sm:py-14 lg:gap-x-10 lg:py-16"
           >
             {/* ── When ─────────────────────────────────────── */}
             <Reveal

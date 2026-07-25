@@ -6,7 +6,7 @@ export default function Colophon() {
 
   return (
     <footer className="border-t border-hairline">
-      <div className="shell grid grid-cols-12 gap-x-10 gap-y-14 pt-16 pb-14 sm:pt-20">
+      <div className="shell grid grid-cols-12 gap-x-6 gap-y-14 pt-16 pb-14 sm:pt-20 lg:gap-x-10">
         <div className="col-span-12 flex flex-col gap-4 sm:col-span-6 lg:col-span-4">
           <p className="font-display text-sub text-fg">{siteConfig.name}</p>
           <p className="text-note text-fg-3">

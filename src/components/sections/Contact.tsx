@@ -95,7 +95,7 @@ export default function Contact() {
         meta={siteConfig.availability}
       />
 
-      <div className="mt-20 grid grid-cols-12 gap-x-10 gap-y-20 sm:mt-24">
+      <div className="mt-20 grid grid-cols-12 gap-x-6 gap-y-20 sm:mt-24 lg:gap-x-10">
         {/* ── Direct ───────────────────────────────────────── */}
         <div className="col-span-12 lg:col-span-5">
           <Reveal>

@@ -16,7 +16,7 @@ export default function Practice() {
       />
 
       {/* ── Pull quote against prose ─────────────────────────── */}
-      <div className="mt-20 grid grid-cols-12 gap-x-10 gap-y-14 sm:mt-24">
+      <div className="mt-20 grid grid-cols-12 gap-x-6 gap-y-14 sm:mt-24 lg:gap-x-10">
         <div className="col-span-12 lg:col-span-5">
           <Parallax distance={26}>
             <Reveal>
